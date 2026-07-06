@@ -78,8 +78,9 @@ def main() -> None:
         raise SystemExit("No learned rules found.")
 
     target_indexes = range(len(rules)) if args.all else [args.index]
+    target_indexes = list(target_indexes)
     confirmed = []
-    for rule_index in target_indexes:
+    for rule_index in sorted(target_indexes, reverse=True):
         if rule_index < 0 or rule_index >= len(rules):
             raise SystemExit(f"Learned rule index out of range: {rule_index}")
         rule = rules[rule_index]
@@ -101,7 +102,7 @@ def main() -> None:
     update_meta_date(lines, today)
     profile_path.write_text("".join(lines), encoding="utf-8")
 
-    for rule_index, rule in confirmed:
+    for rule_index, rule in sorted(confirmed):
         print(f"Confirmed learned[{rule_index}]: {rule}")
     print(f"Updated {profile_path.relative_to(ROOT)}")
 

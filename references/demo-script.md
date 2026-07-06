@@ -14,11 +14,11 @@
 |---|---|---|
 | 0-1 分钟 | 定位：这不是普通选品工具，而是会记住客户判断习惯的文件记忆系统。展示目录：`sellers/`、`reports/`、`skills/`、`references/`。 | 无 |
 | 1-3 分钟 | 现场访谈 4 个必填项：主做平台、单 SKU 资金上限、毛利红线、禁做类目/属性。引导客户明确一个禁做属性，如易碎或强磁。 | `sellers/{seller_id}/profile.yaml`、`sellers/{seller_id}/sop.md` |
-| 3-5 分钟 | 跑首轮选品。重点讲 Top 候选、被过滤候选、每个推荐为什么适合/不适合客户。 | `reports/{seller_id}/YYYY-MM-DD_demo-run.md` |
+| 3-5 分钟 | 跑首轮选品。重点讲 Top 候选、被过滤候选、每个推荐为什么适合/不适合客户。 | `reports/{seller_id}/YYYY-MM-DD_demo-run-before.md` |
 | 5-6 分钟 | 让客户随手问一个品为什么排这里，用五维分和权重表解释。 | 无 |
 | 6-8 分钟 | 让客户连续拒绝 3 个同模式候选，如同款太多、差异化不足，并保留原话。 | `sellers/{seller_id}/decisions/YYYY-MM-DD_{slug}.md` |
 | 8-9 分钟 | 触发画像复盘，展示 learned 候选规则。请客户确认是否以后纳入偏好。 | `profile.yaml` 新增 `learned.confirmed: false` 候选规则 |
-| 9-10 分钟 | 客户确认后，翻转为 `confirmed: true` 并重跑。展示被学习规则影响的候选和排序变化。 | 新报告中出现“已应用画像规则” |
+| 9-10 分钟 | 客户确认后，翻转为 `confirmed: true` 并重跑。展示被学习规则影响的候选和排序变化。 | `reports/{seller_id}/YYYY-MM-DD_demo-run-after.md` 中出现“已应用画像规则” |
 
 ## CLI 彩排命令
 
