@@ -22,20 +22,21 @@
 
 ```bash
 python3 scripts/validate_repo.py
-python3 scripts/run_demo.py
+python3 scripts/run_demo.py --label before
 ```
 
-客户现场确认 learned 规则后, 可运行:
+写入并确认 learned 规则后, 可运行:
 
 ```bash
+python3 scripts/propose_learned.py _example
 python3 scripts/confirm_learned.py _example --index 0
-python3 scripts/run_demo.py
+python3 scripts/run_demo.py --label after
 ```
 
 如需对化名客户目录运行:
 
 ```bash
-python3 scripts/run_demo.py --seller-id client-a
+python3 scripts/run_demo.py --seller-id client-a --label before
 ```
 
 演示脚本会:

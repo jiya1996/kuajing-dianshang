@@ -26,6 +26,11 @@ def parse_args() -> argparse.Namespace:
         default=8,
         help="Number of ranked candidates to show in the report.",
     )
+    parser.add_argument(
+        "--label",
+        default="",
+        help="Optional report filename label, e.g. before or after.",
+    )
     return parser.parse_args()
 
 
@@ -294,11 +299,20 @@ def learned_candidates(decision_dir: Path) -> list[str]:
     return rules
 
 
-def write_report(seller_id: str, top_n: int, scored: list[dict], filtered: list[dict]) -> Path:
+def report_filename(today: str, label: str) -> str:
+    if not label:
+        return f"{today}_demo-run.md"
+    safe_label = re.sub(r"[^a-zA-Z0-9_-]+", "-", label.strip()).strip("-").lower()
+    if not safe_label:
+        return f"{today}_demo-run.md"
+    return f"{today}_demo-run-{safe_label}.md"
+
+
+def write_report(seller_id: str, top_n: int, label: str, scored: list[dict], filtered: list[dict]) -> Path:
     today = dt.date.today().isoformat()
     out_dir = ROOT / "reports" / seller_id
     out_dir.mkdir(parents=True, exist_ok=True)
-    out = out_dir / f"{today}_demo-run.md"
+    out = out_dir / report_filename(today, label)
     lines = [
         "# TikTok 合成数据 demo 运行报告",
         "",
@@ -380,7 +394,7 @@ def main() -> None:
     confirmed_rules = load_confirmed_rules(profile_path)
     candidates = load_candidates(ROOT / "references" / "demo-data" / "tiktok-candidates.md")
     scored, filtered = score_candidates(profile, candidates, confirmed_rules)
-    report = write_report(seller_id, args.top_n, scored, filtered)
+    report = write_report(seller_id, args.top_n, args.label, scored, filtered)
     print(f"Generated {report.relative_to(ROOT)}")
     print("Top 3:")
     for row in scored[:3]:

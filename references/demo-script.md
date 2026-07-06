@@ -24,14 +24,15 @@
 
 ```bash
 python3 scripts/validate_repo.py
-python3 scripts/run_demo.py
+python3 scripts/run_demo.py --label before
 ```
 
 如需彩排“确认 learned 规则后重跑”的效果：
 
 ```bash
+python3 scripts/propose_learned.py _example
 python3 scripts/confirm_learned.py _example --index 0
-python3 scripts/run_demo.py
+python3 scripts/run_demo.py --label after
 ```
 
 报告应出现“已应用画像规则”小节。
@@ -39,7 +40,7 @@ python3 scripts/run_demo.py
 如需对化名客户目录运行：
 
 ```bash
-python3 scripts/run_demo.py --seller-id client-a
+python3 scripts/run_demo.py --seller-id client-a --label before
 ```
 
 ## 兜底话术

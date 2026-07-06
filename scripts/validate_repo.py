@@ -24,6 +24,7 @@ REQUIRED_FILES = [
     "sellers/_example/sop.md",
     "reports/_example/2026-07-06_tiktok-pet-products.md",
     "scripts/run_demo.py",
+    "scripts/propose_learned.py",
     "scripts/confirm_learned.py",
 ]
 
@@ -151,9 +152,14 @@ def main() -> None:
     validate_learned_evidence()
 
     run_demo = (ROOT / "scripts/run_demo.py").read_text(encoding="utf-8")
-    for needle in ["--seller-id", "已应用画像规则", "CN -> US 带电专线", "排序键"]:
+    for needle in ["--seller-id", "--label", "已应用画像规则", "CN -> US 带电专线", "排序键"]:
         if needle not in run_demo:
             fail(f"scripts/run_demo.py missing {needle}")
+
+    propose_script = (ROOT / "scripts/propose_learned.py").read_text(encoding="utf-8")
+    for needle in ["No learned candidate found", "同款过多", "差异化不足", "confirmed: false"]:
+        if needle not in propose_script:
+            fail(f"scripts/propose_learned.py missing {needle}")
 
     confirm_script = (ROOT / "scripts/confirm_learned.py").read_text(encoding="utf-8")
     for needle in ["confirmed_at", "Missing evidence file", "updated"]:
