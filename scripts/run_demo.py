@@ -3,13 +3,30 @@
 
 from __future__ import annotations
 
+import argparse
 import datetime as dt
 import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-SELLER_ID = "_example"
+DEFAULT_SELLER_ID = "_example"
 USD_CNY = 7.2
+
+
+def parse_args() -> argparse.Namespace:
+    parser = argparse.ArgumentParser(description="Run the demo product-selection loop.")
+    parser.add_argument(
+        "--seller-id",
+        default=DEFAULT_SELLER_ID,
+        help="Seller directory under sellers/. Defaults to _example.",
+    )
+    parser.add_argument(
+        "--top-n",
+        type=int,
+        default=8,
+        help="Number of ranked candidates to show in the report.",
+    )
+    return parser.parse_args()
 
 
 def parse_scalar(value: str):
@@ -277,9 +294,9 @@ def learned_candidates(decision_dir: Path) -> list[str]:
     return rules
 
 
-def write_report(profile: dict, scored: list[dict], filtered: list[dict]) -> Path:
+def write_report(seller_id: str, top_n: int, scored: list[dict], filtered: list[dict]) -> Path:
     today = dt.date.today().isoformat()
-    out_dir = ROOT / "reports" / SELLER_ID
+    out_dir = ROOT / "reports" / seller_id
     out_dir.mkdir(parents=True, exist_ok=True)
     out = out_dir / f"{today}_demo-run.md"
     lines = [
@@ -289,9 +306,9 @@ def write_report(profile: dict, scored: list[dict], filtered: list[dict]) -> Pat
         "",
         "## 输入",
         "",
-        "- seller_id: `_example`",
-        "- profile: `sellers/_example/profile.yaml`",
-        "- sop: `sellers/_example/sop.md`",
+        f"- seller_id: `{seller_id}`",
+        f"- profile: `sellers/{seller_id}/profile.yaml`",
+        f"- sop: `sellers/{seller_id}/sop.md`",
         "- candidates: `references/demo-data/tiktok-candidates.md`",
         "- scoring: `references/checklists/scoring-rubric.md`",
         "",
@@ -300,7 +317,7 @@ def write_report(profile: dict, scored: list[dict], filtered: list[dict]) -> Pat
         "| product | demand | competition | margin | capability_fit | risk | freight_route | margin_pct* | total | 已应用画像规则 |",
         "|---|---:|---:|---:|---:|---:|---|---:|---:|---|",
     ]
-    for row in scored[:8]:
+    for row in scored[:top_n]:
         lines.append(
             f"| {row['product']} | {row['demand']} | {row['competition']} | {row['margin']} | "
             f"{row['capability_fit']} | {row['risk']} | {row['freight_route']} | "
@@ -333,7 +350,7 @@ def write_report(profile: dict, scored: list[dict], filtered: list[dict]) -> Pat
     lines.extend(["", "## 被过滤品", "", "| product | reason |", "|---|---|"])
     for row in filtered:
         lines.append(f"| {row['product']} | {row['filter_reason']} |")
-    rules = learned_candidates(ROOT / "sellers" / SELLER_ID / "decisions")
+    rules = learned_candidates(ROOT / "sellers" / seller_id / "decisions")
     lines.extend(["", "## profile-update 候选规则", ""])
     if rules:
         for rule in rules:
@@ -354,12 +371,16 @@ def write_report(profile: dict, scored: list[dict], filtered: list[dict]) -> Pat
 
 
 def main() -> None:
-    profile_path = ROOT / "sellers" / SELLER_ID / "profile.yaml"
+    args = parse_args()
+    seller_id = args.seller_id
+    profile_path = ROOT / "sellers" / seller_id / "profile.yaml"
+    if not profile_path.is_file():
+        raise SystemExit(f"Missing profile: {profile_path.relative_to(ROOT)}")
     profile = load_profile(profile_path)
     confirmed_rules = load_confirmed_rules(profile_path)
     candidates = load_candidates(ROOT / "references" / "demo-data" / "tiktok-candidates.md")
     scored, filtered = score_candidates(profile, candidates, confirmed_rules)
-    report = write_report(profile, scored, filtered)
+    report = write_report(seller_id, args.top_n, scored, filtered)
     print(f"Generated {report.relative_to(ROOT)}")
     print("Top 3:")
     for row in scored[:3]:

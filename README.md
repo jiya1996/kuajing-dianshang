@@ -25,6 +25,19 @@ python3 scripts/validate_repo.py
 python3 scripts/run_demo.py
 ```
 
+客户现场确认 learned 规则后, 可运行:
+
+```bash
+python3 scripts/confirm_learned.py _example --index 0
+python3 scripts/run_demo.py
+```
+
+如需对化名客户目录运行:
+
+```bash
+python3 scripts/run_demo.py --seller-id client-a
+```
+
 演示脚本会:
 
 1. 读取 `sellers/_example/profile.yaml` 和 `sellers/_example/sop.md`。

@@ -27,20 +27,20 @@ python3 scripts/validate_repo.py
 python3 scripts/run_demo.py
 ```
 
-如需彩排“确认 learned 规则后重跑”的效果，可在临时副本中把 `sellers/_example/profile.yaml` 的示例 learned 规则改为：
-
-```yaml
-confirmed: true
-confirmed_at: "2026-07-07"
-```
-
-然后再次运行：
+如需彩排“确认 learned 规则后重跑”的效果：
 
 ```bash
+python3 scripts/confirm_learned.py _example --index 0
 python3 scripts/run_demo.py
 ```
 
 报告应出现“已应用画像规则”小节。
+
+如需对化名客户目录运行：
+
+```bash
+python3 scripts/run_demo.py --seller-id client-a
+```
 
 ## 兜底话术
 
