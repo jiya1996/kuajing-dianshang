@@ -19,6 +19,7 @@ REQUIRED_FILES = [
     "references/demo-data/tiktok-candidates.md",
     "references/freight.md",
     "references/platform-fees.md",
+    "references/demo-script.md",
     "sellers/_example/profile.yaml",
     "sellers/_example/sop.md",
     "reports/_example/2026-07-06_tiktok-pet-products.md",
@@ -60,6 +61,54 @@ def shared_rejection_count(tag: str) -> int:
     return count
 
 
+def decision_tags(path: Path) -> list[str]:
+    text = path.read_text(encoding="utf-8")
+    for line in text.splitlines():
+        if line.startswith("- 归类标签:"):
+            raw = line.split(":", 1)[1].strip()
+            if raw.startswith("[") and raw.endswith("]"):
+                return [tag.strip() for tag in raw[1:-1].split(",")]
+    return []
+
+
+def example_learned_rules() -> list[dict]:
+    rules = []
+    current = None
+    text = (ROOT / "sellers/_example/profile.yaml").read_text(encoding="utf-8")
+    for raw in text.splitlines():
+        stripped = raw.strip()
+        if stripped.startswith("- rule:"):
+            if current:
+                rules.append(current)
+            current = {"rule": stripped.split(":", 1)[1].strip().strip('"'), "evidence": []}
+            continue
+        if current and stripped.startswith("- decisions/"):
+            current["evidence"].append(stripped[2:])
+    if current:
+        rules.append(current)
+    return rules
+
+
+def keywords_for_rule(rule: str) -> list[str]:
+    candidates = ["同款过多", "差异化不足", "素材记忆点弱", "易损", "包装风险", "物流属性待核实"]
+    return [keyword for keyword in candidates if keyword in rule]
+
+
+def validate_learned_evidence() -> None:
+    decision_root = ROOT / "sellers/_example"
+    for learned in example_learned_rules():
+        if not learned["evidence"]:
+            fail(f"learned rule has no evidence: {learned['rule']}")
+        keywords = keywords_for_rule(learned["rule"])
+        for rel in learned["evidence"]:
+            path = decision_root / rel
+            if not path.is_file():
+                fail(f"learned evidence missing: sellers/_example/{rel}")
+            tags = decision_tags(path)
+            if keywords and not any(keyword in tags for keyword in keywords):
+                fail(f"learned evidence tags do not match rule: sellers/_example/{rel}")
+
+
 def main() -> None:
     for rel in REQUIRED_FILES:
         if not (ROOT / rel).is_file():
@@ -98,6 +147,12 @@ def main() -> None:
         fail("demo data should contain at least 15 candidates")
     if shared_rejection_count("同款过多") < 3:
         fail("demo decisions should contain >=3 repeated rejection evidence")
+    validate_learned_evidence()
+
+    run_demo = (ROOT / "scripts/run_demo.py").read_text(encoding="utf-8")
+    for needle in ["已应用画像规则", "CN -> US 带电专线", "排序键"]:
+        if needle not in run_demo:
+            fail(f"scripts/run_demo.py missing {needle}")
 
     print("OK: repository structure is demo-ready")
 

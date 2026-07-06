@@ -89,6 +89,20 @@ def load_candidates(path: Path) -> list[dict]:
     return rows
 
 
+def load_confirmed_rules(path: Path) -> list[str]:
+    rules = []
+    current_rule = None
+    for raw in path.read_text(encoding="utf-8").splitlines():
+        stripped = raw.strip()
+        if stripped.startswith("- rule:"):
+            current_rule = stripped.split(":", 1)[1].strip().strip('"')
+            continue
+        if current_rule and stripped == "confirmed: true":
+            rules.append(current_rule)
+            current_rule = None
+    return rules
+
+
 def parse_volume(text: str) -> tuple[float, float, float]:
     nums = [float(x) for x in re.findall(r"\d+(?:\.\d+)?", text)]
     if len(nums) != 3:
@@ -129,26 +143,33 @@ def demand_score(text: str) -> int:
     return 2
 
 
-def margin_score(candidate: dict) -> tuple[int, float]:
+def freight_cost(candidate: dict, billable_kg: float) -> tuple[str, float]:
+    flags = candidate.get("risk_flags", "")
+    if "带电" in flags:
+        return "CN -> US 带电专线(合成)", billable_kg * 75 + 12
+    return "CN -> US 小包普货(合成)", billable_kg * 58 + 8
+
+
+def margin_score(candidate: dict) -> tuple[int, float, str]:
     sale_usd = float(candidate["target_price_usd"])
     supply_cny = float(candidate["supply_price_cny"])
     weight_kg = float(candidate["weight_g"]) / 1000
     length, width, height = parse_volume(candidate["volume_cm"])
     volume_kg = length * width * height / 6000
     billable_kg = max(weight_kg, volume_kg)
-    freight_cny = billable_kg * 58 + 8
+    freight_route, freight_cny = freight_cost(candidate, billable_kg)
     platform_fee_cny = (sale_usd * 0.09 + 0.30) * USD_CNY
     revenue_cny = sale_usd * USD_CNY
     margin_pct = (revenue_cny - supply_cny - freight_cny - platform_fee_cny) / revenue_cny * 100
-    if margin_pct >= 50:
-        return 5, margin_pct
-    if margin_pct >= 40:
-        return 4, margin_pct
-    if margin_pct >= 30:
-        return 3, margin_pct
-    if margin_pct >= 20:
-        return 2, margin_pct
-    return 1, margin_pct
+    if margin_pct >= 60:
+        return 5, margin_pct, freight_route
+    if margin_pct >= 45:
+        return 4, margin_pct, freight_route
+    if margin_pct >= 35:
+        return 3, margin_pct, freight_route
+    if margin_pct >= 25:
+        return 2, margin_pct, freight_route
+    return 1, margin_pct, freight_route
 
 
 def capability_score(candidate: dict, profile: dict) -> int:
@@ -170,7 +191,27 @@ def risk_score(candidate: dict, filtered: bool) -> int:
     return 4
 
 
-def score_candidates(profile: dict, candidates: list[dict]) -> tuple[list[dict], list[dict]]:
+def apply_confirmed_rules(candidate: dict, scores: dict, confirmed_rules: list[str]) -> list[str]:
+    applied = []
+    competition_text = candidate.get("competition_signal", "")
+    risk_text = candidate.get("risk_flags", "")
+    for rule in confirmed_rules:
+        if (
+            ("同款" in rule or "差异化" in rule)
+            and "同款" in competition_text
+            and any(word in competition_text for word in ["过多", "高", "极多", "中高"])
+        ):
+            scores["competition"] = max(0, scores["competition"] - 1)
+            applied.append("同款/差异化降权")
+        if "素材" in rule and any(word in risk_text for word in ["差异化弱", "记忆点弱"]):
+            scores["capability_fit"] = max(0, scores["capability_fit"] - 1)
+            applied.append("素材记忆点降权")
+    return applied
+
+
+def score_candidates(
+    profile: dict, candidates: list[dict], confirmed_rules: list[str]
+) -> tuple[list[dict], list[dict]]:
     weights = profile.get("preferences", {}).get("scoring_weights") or {
         "demand": 0.25,
         "competition": 0.20,
@@ -182,7 +223,7 @@ def score_candidates(profile: dict, candidates: list[dict]) -> tuple[list[dict],
     filtered = []
     for candidate in candidates:
         is_forbidden, reason = contains_forbidden(candidate, profile)
-        m_score, margin_pct = margin_score(candidate)
+        m_score, margin_pct, freight_route = margin_score(candidate)
         scores = {
             "demand": demand_score(candidate.get("demand_signal", "")),
             "competition": competition_score(candidate.get("competition_signal", "")),
@@ -190,19 +231,22 @@ def score_candidates(profile: dict, candidates: list[dict]) -> tuple[list[dict],
             "capability_fit": capability_score(candidate, profile),
             "risk": risk_score(candidate, is_forbidden),
         }
+        applied_rules = [] if is_forbidden else apply_confirmed_rules(candidate, scores, confirmed_rules)
         total = sum(scores[key] * float(weights.get(key, 0)) for key in scores)
         row = {
             **candidate,
             **scores,
             "margin_pct": margin_pct,
             "total": total,
+            "freight_route": freight_route,
+            "applied_profile_rules": ", ".join(applied_rules) if applied_rules else "-",
             "filter_reason": reason,
         }
         if is_forbidden:
             filtered.append(row)
         else:
             scored.append(row)
-    scored.sort(key=lambda item: item["total"], reverse=True)
+    scored.sort(key=lambda item: (item["total"], item["margin_pct"]), reverse=True)
     return scored, filtered
 
 
@@ -241,7 +285,7 @@ def write_report(profile: dict, scored: list[dict], filtered: list[dict]) -> Pat
     lines = [
         "# TikTok 合成数据 demo 运行报告",
         "",
-        "> 本报告由 `scripts/run_demo.py` 基于合成演示数据生成, 不得作为真实采购或上架建议。",
+        "> 本报告基于合成演示数据生成：候选品的价格、销量信号、运费费率与平台费用均来自演示数据集（`references/demo-data`、`freight.md` 与 `platform-fees.md` 中标注“演示”的条目），不构成真实采购、定价或上架建议。接入贵方真实费率与市场数据后，毛利与排序将全部重新计算。",
         "",
         "## 输入",
         "",
@@ -253,14 +297,39 @@ def write_report(profile: dict, scored: list[dict], filtered: list[dict]) -> Pat
         "",
         "## Top 候选",
         "",
-        "| product | demand | competition | margin | capability_fit | risk | margin_pct | total |",
-        "|---|---:|---:|---:|---:|---:|---:|---:|",
+        "| product | demand | competition | margin | capability_fit | risk | freight_route | margin_pct* | total | 已应用画像规则 |",
+        "|---|---:|---:|---:|---:|---:|---|---:|---:|---|",
     ]
     for row in scored[:8]:
         lines.append(
             f"| {row['product']} | {row['demand']} | {row['competition']} | {row['margin']} | "
-            f"{row['capability_fit']} | {row['risk']} | {row['margin_pct']:.1f}% | {row['total']:.1f} |"
+            f"{row['capability_fit']} | {row['risk']} | {row['freight_route']} | "
+            f"{row['margin_pct']:.1f}% | {row['total']:.1f} | {row['applied_profile_rules']} |"
         )
+    lines.extend(
+        [
+            "",
+            "*margin_pct 由演示费率公式推算，仅用于展示计算逻辑，非真实毛利。",
+            "",
+            "排序键：先按 `total` 降序，再按 `margin_pct` 降序打破同分。",
+        ]
+    )
+    adjusted = [row for row in scored if row["applied_profile_rules"] != "-"]
+    if adjusted:
+        lines.extend(
+            [
+                "",
+                "## 已应用画像规则的候选",
+                "",
+                "| product | 已应用画像规则 | 调整后 competition | total |",
+                "|---|---|---:|---:|",
+            ]
+        )
+        for row in adjusted:
+            lines.append(
+                f"| {row['product']} | {row['applied_profile_rules']} | "
+                f"{row['competition']} | {row['total']:.1f} |"
+            )
     lines.extend(["", "## 被过滤品", "", "| product | reason |", "|---|---|"])
     for row in filtered:
         lines.append(f"| {row['product']} | {row['filter_reason']} |")
@@ -285,14 +354,16 @@ def write_report(profile: dict, scored: list[dict], filtered: list[dict]) -> Pat
 
 
 def main() -> None:
-    profile = load_profile(ROOT / "sellers" / SELLER_ID / "profile.yaml")
+    profile_path = ROOT / "sellers" / SELLER_ID / "profile.yaml"
+    profile = load_profile(profile_path)
+    confirmed_rules = load_confirmed_rules(profile_path)
     candidates = load_candidates(ROOT / "references" / "demo-data" / "tiktok-candidates.md")
-    scored, filtered = score_candidates(profile, candidates)
+    scored, filtered = score_candidates(profile, candidates, confirmed_rules)
     report = write_report(profile, scored, filtered)
     print(f"Generated {report.relative_to(ROOT)}")
     print("Top 3:")
     for row in scored[:3]:
-        print(f"- {row['product']}: {row['total']:.1f}")
+        print(f"- {row['product']}: {row['total']:.1f} ({row['margin_pct']:.1f}%)")
     if filtered:
         print("Filtered:")
         for row in filtered:

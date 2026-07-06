@@ -36,11 +36,11 @@ preferences:
     risk: 0.15
 
 learned:
-  - rule: "TikTok 场景下素材不可拍或缺少情绪触发点的品应降权"
+  - rule: "用户连续拒绝同款过多且差异化不足的 TikTok 品, 后续推荐中应降低同款密度高且内容记忆点弱的候选权重。"
     evidence:
-      - decisions/2026-07-06_led-pet-collar.md
+      - decisions/2026-07-06_foldable-phone-stand.md
       - decisions/2026-07-06_mini-desk-vacuum.md
-      - decisions/2026-07-06_glass-storage-jar.md
+      - decisions/2026-07-06_silicone-cable-organizer.md
     confirmed: false
     created: "2026-07-06"
     confirmed_at: null

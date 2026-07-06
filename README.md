@@ -16,6 +16,8 @@
 
 ## 明天 demo 推荐流程
 
+完整话术见 `references/demo-script.md`。
+
 使用虚构卖家 `_example`:
 
 ```bash
