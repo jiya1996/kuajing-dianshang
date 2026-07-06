@@ -18,12 +18,23 @@
 
 使用虚构卖家 `_example`:
 
+```bash
+python3 scripts/validate_repo.py
+python3 scripts/run_demo.py
+```
+
+演示脚本会:
+
 1. 读取 `sellers/_example/profile.yaml` 和 `sellers/_example/sop.md`。
-2. 用 `references/demo-data/tiktok-candidates.md` 作为合成候选数据。
-3. 用 `references/checklists/scoring-rubric.md` 进行 0-5 分制评分。
-4. 输出或查看 `reports/_example/2026-07-06_tiktok-pet-products.md`。
-5. 查看 `sellers/_example/decisions/` 下 3 条反馈记录。
-6. 用 `profile-update` 聚合拒绝模式, 生成 learned 候选规则并等待用户确认。
+2. 使用 `references/demo-data/tiktok-candidates.md` 作为合成候选数据。
+3. 使用 `references/checklists/scoring-rubric.md` 进行 0-5 分制评分。
+4. 生成 `reports/_example/YYYY-MM-DD_demo-run.md`。
+5. 聚合 `sellers/_example/decisions/` 下的重复拒绝模式, 输出 learned 候选规则。
+
+也可以直接查看已有样例:
+
+- `reports/_example/2026-07-06_tiktok-pet-products.md`
+- `sellers/_example/decisions/`
 
 ## 数据安全
 
@@ -37,4 +48,4 @@
 
 - 卖家精灵 MCP 尚未接入, demo 使用合成数据集。
 - `references/freight.md` 和 `references/platform-fees.md` 仅有演示公式, 真实报告必须人工核实。
-- 尚未提供评分器脚本; 当前由 Agent 按 `scoring-rubric.md` 执行。
+- `scripts/run_demo.py` 是演示脚本, 不是生产评分器。真实运行仍应由 Agent 按 MCP/人工核实数据生成报告。
