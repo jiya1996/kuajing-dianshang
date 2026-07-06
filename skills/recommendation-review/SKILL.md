@@ -27,6 +27,8 @@ description: 推荐反馈记录技能。把用户对候选品的接受、拒绝�
 
 ## 决策文件格式
 
+文件路径必须为 `sellers/{seller_id}/decisions/YYYY-MM-DD_product-slug.md`。`product-slug` 用英文小写、数字和连字符；没有英文名时用平台或类目加序号。
+
 ```markdown
 # YYYY-MM-DD | product-slug
 - 来源报告: reports/{seller_id}/YYYY-MM-DD_主题.md
@@ -41,6 +43,7 @@ description: 推荐反馈记录技能。把用户对候选品的接受、拒绝�
 ## 边界
 
 - 决策日志只写入对应卖家的 `sellers/{seller_id}/decisions/`。
+- 公开仓库中不得提交真实卖家的决策日志；只允许提交 `_example` 虚构样例。
 - 反馈记录不得跨卖家复用。
 - 不直接修改画像 A/B/C 区块。
 - 不把一次拒绝直接升级为长期规则，必须交给 `profile-update` 聚合。

@@ -1,0 +1,17 @@
+.env
+.env.*
+!.env.example
+*.local
+.DS_Store
+
+# Real seller memory and generated reports may contain commercial secrets.
+# Keep only safe placeholders and demo data in the public repository.
+sellers/*
+!sellers/.gitkeep
+!sellers/_example/
+!sellers/_example/**
+
+reports/*
+!reports/.gitkeep
+!reports/_example/
+!reports/_example/**

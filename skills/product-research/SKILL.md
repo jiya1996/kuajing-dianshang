@@ -18,8 +18,9 @@ description: 画像感知选品技能。按卖家画像和平台策略执行 Ama
 3. `sellers/{seller_id}/decisions/` 最近 10 条
 4. `references/knowledge-policy.md`
 5. `references/checklists/product-selection.md`
-6. `references/data-sources/platform-data-map.md`
-7. 与任务匹配的 `references/platforms/*.md`
+6. `references/checklists/scoring-rubric.md`
+7. `references/data-sources/platform-data-map.md`
+8. 与任务匹配的 `references/platforms/*.md`
 
 如果画像不存在，停止选品并转 `intake-interview`。
 
@@ -42,7 +43,7 @@ description: 画像感知选品技能。按卖家画像和平台策略执行 Ama
 
 1. **数据收集**：按平台适配器列出必需数据和缺口；只使用只读 MCP、公开页面、用户材料或 references。
 2. **过滤**：用 `constraints` 和 SOP 一票否决违规候选。
-3. **打分**：用 `capabilities`、`preferences`、平台策略和已确认 `learned` 规则加权。
+3. **打分**：按 `references/checklists/scoring-rubric.md` 的 0-5 分制和权重表评分；可用 `profile.preferences.scoring_weights` 覆盖默认权重，但必须解释。
 4. **归因**：每个推荐必须包含"为什么适合你 / 为什么不适合你"，并引用画像字段。
 5. **风险**：标注事实依据、经验依据和需人工核实项。
 
@@ -52,7 +53,7 @@ description: 画像感知选品技能。按卖家画像和平台策略执行 Ama
 
 1. 忠实执行用户策略，先给 Top N 或候选分析，不提前否定。
 2. 压力测试补齐成本项：采购、平台费、头程/尾程、广告、退货、合规、认证、税费。
-3. 事实数字只能来自 `references/` 或公式；缺失写"需人工核实"。
+3. 成本项必须优先读取 `references/freight.md` 和 `references/platform-fees.md`；事实数字只能来自 `references/` 或公式，缺失写"需人工核实"。
 4. 用用户画像红线审判结果，如毛利红线、资金上限、禁做项。
 5. 报告末尾附"若将上述成本纳入初筛，排序变为..."。
 
@@ -62,7 +63,7 @@ description: 画像感知选品技能。按卖家画像和平台策略执行 Ama
 
 - 任务背景和平台适配器
 - 数据来源和缺口
-- 候选清单表：品名/类目/平台/核心数据/总分
+- 候选清单表：品名/类目/平台/核心数据/分项分/总分
 - 为什么适合你
 - 为什么不适合你
 - 主要风险
@@ -76,4 +77,5 @@ description: 画像感知选品技能。按卖家画像和平台策略执行 Ama
 - 禁止调用平台写操作。
 - 生财、Reddit、用户经验只能作为经验依据，不得作为事实数字。
 - 未确认的 `learned.confirmed: false` 不参与打分。
+- 评分必须可复现：报告中写明分值、权重、缺失数据和需人工核实项。
 - 运费、合规、认证、税费等事实性数字只能来自 `references/` 或公式计算。

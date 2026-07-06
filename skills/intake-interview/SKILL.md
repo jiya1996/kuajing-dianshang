@@ -16,6 +16,8 @@ description: 新卖家访谈建档技能。用于从文档/文字、对话或已
 执行前读取：
 
 - `references/knowledge-policy.md`
+- `references/schemas/profile-template.yaml`
+- `references/schemas/sop-template.md`
 - `references/questions/intake-platform-fit.md`
 - `references/checklists/product-selection.md`
 
@@ -57,6 +59,8 @@ description: 新卖家访谈建档技能。用于从文档/文字、对话或已
 
 - `sellers/{seller_id}/profile.yaml`
 - `sellers/{seller_id}/sop.md`
+
+写入时必须复制并填充 `references/schemas/` 中的模板结构，不得自由创建新顶层字段。无法确认的推断规则写入 `sop.md` 候选区，不进入 profile A/B/C 区块。
 
 ## 边界
 

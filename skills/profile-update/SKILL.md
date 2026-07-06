@@ -55,10 +55,15 @@ learned:
 - 可以写入 `learned`，但必须 `confirmed: false`。
 - 不得参与 product-research 打分。
 
+用户逐条确认后：
+
+- 将对应规则的 `confirmed` 改为 `true`。
+- 写入 `confirmed_at: YYYY-MM-DD`。
+- 保留原 `evidence` 列表，禁止压缩成一句总结。
+
 ## 边界
 
 - 永远不直接修改 profile.yaml 的 A/B/C 区块。
 - 不用经验观点覆盖用户画像。
 - 不因单次反馈生成长期规则。
 - `confirmed: false` 的规则不得参与推荐打分。
-
